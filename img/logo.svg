@@ -1,0 +1,22 @@
+
+<svg width="320" height="100" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 100" fill="none">
+  <!-- Style -->
+  <style>
+    .primary { fill: #00B7C2; }
+    .text { font-family: Arial, sans-serif; font-size: 28px; font-weight: bold; }
+  </style>
+
+  <!-- Headphones -->
+  <path class="primary" d="M50 30C35 30 20 45 20 60V70C20 75.52 24.48 80 30 80C35.52 80 40 75.52 40 70V60C40 55.58 43.58 52 48 52H52C56.42 52 60 55.58 60 60V70C60 75.52 64.48 80 70 80C75.52 80 80 75.52 80 70V60C80 45 65 30 50 30Z"/>
+  
+  <!-- Music Note -->
+  <path fill="white" d="M55 45V65C55 67.76 52.76 70 50 70C47.24 70 45 67.76 45 65C45 62.24 47.24 60 50 60C51.3 60 52.46 60.51 53.33 61.33V43H65V45H55Z"/>
+
+  <!-- DropCheck Text (same color) -->
+  <text x="90" y="68" class="text primary">DropCheck</text>
+</svg>
+
+
+
+
+
