@@ -30,14 +30,21 @@ async function getSongs(folder) {
     songs = []
     for (let index = 0; index < as.length; index++) {
         const element = as[index];
-        if (element.href.endsWith(".mp3")) {
-            songs.push(element.href.split(`/${folder}/`)[1])
+      if (element.href.endsWith(".mp3")) {
+    // Extract just the filename, removing any encoded path separators
+    let fullPath = element.href.split("/").pop();
+    // Remove any Windows path prefix if present
+    let songName = fullPath.split("%5C").pop();
+    if (songName && songName.endsWith(".mp3")) {
+        songs.push(songName);
+    }
+}
 
         }
 
-    }
+    
 
-
+    console.log("Songs found:", songs); // Debug log
 
 
     // show all song in playlist
@@ -80,6 +87,8 @@ const playMusic = (track, pause = false) => {
 }
 
 async function displayAlbums() {
+    console.log("=== displayAlbums STARTED ===");
+    
     let a = await fetch(`http://127.0.0.1:3000/songs/`)
     let Response = await a.text();
     let div = document.createElement("div")
@@ -87,49 +96,79 @@ async function displayAlbums() {
     let anchors = div.getElementsByTagName("a")
     let cardContainer = document.querySelector(".cardContainer")
     let array = Array.from(anchors)
+    
     for (let index = 0; index < array.length; index++) {
         const e = array[index];
+        
+        // Skip parent directory
+        if (e.textContent.trim() === ".." || e.href.includes("..")) continue;
 
-        if (e.href.includes("/songs")) {
-            let folder = e.href.split("/").slice(-2)[0]
-            // get the meta data of the folder
-            let a = await fetch(`http://127.0.0.1:3000/songs/${folder}/info.json`)
-            let response = await a.json();
-            console.log(response)
-            cardContainer.innerHTML = cardContainer.innerHTML + `
-                    <div data-folder="${folder}" class="card">
+        // Check if it's a directory (ends with /)
+        if (e.href.includes("songs") && e.textContent.includes("/")) {
+            // Get the folder name from the link text (it's cleaner than parsing the URL)
+            let folderName = e.textContent.trim().replace(/\/$/, "");
+            
+            if (!folderName) continue;
+            
+            console.log("Attempting to load album:", folderName);
+            
+            try {
+                let infoUrl = `http://127.0.0.1:3000/songs/${folderName}/info.json`;
+                console.log("Fetching:", infoUrl);
+                
+                let response = await fetch(infoUrl);
+                if (!response.ok) {
+                    console.log(`HTTP ${response.status} for ${folderName}`);
+                    continue;
+                }
+                
+                let albumData = await response.json();
+                console.log("✓ Album loaded:", folderName);
+                
+                cardContainer.innerHTML = cardContainer.innerHTML + `
+                    <div data-folder="${folderName}" class="card">
                         <div class="play">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
                                 <circle cx="16" cy="16" r="16" fill="#1fdf64" />
                                 <polygon points="13,10 13,22 21,16" fill="#000000" />
                             </svg>
-
                         </div>
-                        <img src="/songs/${folder}/cover.jpg" alt="">
-                        <h2>${response.title}</h2>
-                        <p>${response.description}</p>
+                        <img src="/songs/${folderName}/cover.jpg" alt="${albumData.title}">
+                        <h2>${albumData.title}</h2>
+                        <p>${albumData.description}</p>
                     </div>`
-
-
+            } catch (error) {
+                console.log(`✗ Failed "${folderName}":`, error.message);
+            }
         }
     }
+    
+    console.log("Total cards created:", document.getElementsByClassName("card").length);
 
     // load the playlist whenever card is clicked
     Array.from(document.getElementsByClassName("card")).forEach(e => {
         e.addEventListener("click", async item => {
-            songs = await getSongs(`songs/${item.currentTarget.dataset.folder}`)
-            playMusic(songs[0])
-
+            let folder = item.currentTarget.dataset.folder;
+            songs = await getSongs(`songs/${folder}`)
+            if (songs && songs.length > 0) {
+                playMusic(songs[0])
+            }
         })
     })
-
-
 }
 async function main() {
-
     // get the list of all song 
     await getSongs("songs/mahadev")
-    playMusic(songs[0], true)
+    
+    console.log("Total songs loaded:", songs); // Debug log
+    
+    // Only play if there are songs available
+    if (songs && songs.length > 0) {
+        console.log("Playing first song:", songs[0]); // Debug log
+        playMusic(songs[0], true)
+    } else {
+        console.log("No songs found in the folder")
+    }
 
     // display all the album on the page
     displayAlbums()
@@ -224,7 +263,3 @@ async function main() {
 
 }
 main()
-
-
-
-
